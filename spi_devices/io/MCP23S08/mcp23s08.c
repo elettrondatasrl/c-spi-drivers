@@ -96,20 +96,26 @@ int mcp23s08_get_gpio_register(spi_driver_t driver, uint8_t address, uint8_t *re
     SPI_CS(driver, 0);
     int res = driver.spi_exchange(command, response, sizeof(command) / sizeof(command[0]), driver.user_data);
     SPI_CS(driver, 1);
+    if (res != 0) {
+        return res;
+    }
 
     *reg = response[2];
 
-    return res;
+    return 0;
 }
 
 
 int mcp23s08_get_gpio_level(spi_driver_t driver, uint8_t address, mcp23s08_gpio_t gpio, int *level) {
     uint8_t current = 0;
     int     res     = mcp23s08_get_gpio_register(driver, address, &current);
+    if (res != 0) {
+        return res;
+    }
 
     *level = (current & (1 << gpio)) > 0;
 
-    return res;
+    return 0;
 }
 
 
