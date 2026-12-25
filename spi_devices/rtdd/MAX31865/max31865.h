@@ -45,16 +45,16 @@ typedef enum {
 } max31865_wires_t;
 
 
-void     max31865_set_wires(spi_driver_t driver, max31865_wires_t wires);
-uint8_t  max31865_status(spi_driver_t driver);
-void     max31865_bias(spi_driver_t driver, int bias);
-void     max31865_autoconvert(spi_driver_t driver, int autoconvert);
-void     max31865_clear_fault(spi_driver_t driver);
-void     max31865_set_high_threshold(spi_driver_t driver, uint16_t threshold);
-void     max31865_set_low_threshold(spi_driver_t driver, uint16_t threshold);
-uint16_t max31865_read_resistance(spi_driver_t driver);
-double   max31865_calculate_temperature(double reference_resistance, uint16_t rtd_adc_value);
-double   max31865_read_temperature(double reference_resistance, spi_driver_t driver);
+int    max31865_set_wires(spi_driver_t driver, max31865_wires_t wires);
+int    max31865_status(spi_driver_t driver, uint8_t *status);
+int    max31865_bias(spi_driver_t driver, int bias);
+int    max31865_autoconvert(spi_driver_t driver, int autoconvert);
+int    max31865_clear_fault(spi_driver_t driver);
+int    max31865_set_high_threshold(spi_driver_t driver, uint16_t threshold);
+int    max31865_set_low_threshold(spi_driver_t driver, uint16_t threshold);
+int    max31865_read_resistance(spi_driver_t driver, uint16_t *resistance);
+double max31865_calculate_temperature(double reference_resistance, uint16_t rtd_adc_value);
+int    max31865_read_temperature(double reference_resistance, spi_driver_t driver, double *temperature);
 
 
 #endif /* MAX31865_H */

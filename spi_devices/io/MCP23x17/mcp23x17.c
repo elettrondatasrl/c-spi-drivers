@@ -31,7 +31,10 @@ int mcp23x17_init(spi_driver_t driver, uint8_t address, int addressable) {
     }
 
     if (addressable) {
-        update_single_register_bit(driver, address, EXPANDER_IOCON_ADD, HAEN_INDEX, 1);
+        res = update_single_register_bit(driver, address, EXPANDER_IOCON_ADD, HAEN_INDEX, 1);
+        if (res) {
+            return res;
+        }
     }
 
     return update_single_register_bit(driver, address, EXPANDER_IOCON_ADD, SEQOP_INDEX, 0);
@@ -77,10 +80,13 @@ int mcp23x17_get_gpio_direction_register(spi_driver_t driver, uint8_t address, u
     SPI_CS(driver, 0);
     int res = driver.spi_exchange(command, response, 4, driver.user_data);
     SPI_CS(driver, 1);
+    if (res != 0) {
+        return res;
+    }
 
     *reg = (response[2] << 8) | response[3];
 
-    return res;
+    return 0;
 }
 
 
@@ -91,10 +97,13 @@ int mcp23x17_get_iocon_register(spi_driver_t driver, uint8_t address, uint8_t *r
     SPI_CS(driver, 0);
     int res = driver.spi_exchange(command, response, 3, driver.user_data);
     SPI_CS(driver, 1);
+    if (res != 0) {
+        return res;
+    }
 
     *reg = response[2];
 
-    return res;
+    return 0;
 }
 
 
@@ -128,20 +137,26 @@ int mcp23x17_get_gpio_register(spi_driver_t driver, uint8_t address, uint16_t *r
     SPI_CS(driver, 0);
     int res = driver.spi_exchange(command, response, 4, driver.user_data);
     SPI_CS(driver, 1);
+    if (res != 0) {
+        return res;
+    }
 
     *reg = (response[2] << 8) | response[3];
 
-    return res;
+    return 0;
 }
 
 
 int mcp23x17_get_gpio_level(spi_driver_t driver, uint8_t address, mcp23x17_gpio_t gpio, int *level) {
     uint16_t current = 0;
     int      res     = mcp23x17_get_gpio_register(driver, address, &current);
+    if (res) {
+        return res;
+    }
 
     *level = (current & (1 << gpio)) > 0;
 
-    return res;
+    return 0;
 }
 
 

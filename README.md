@@ -124,3 +124,15 @@ and configure the required module through the `KConfig` interface.
 
 Each device driver is composed by very few source files with no dependencies beside `spi_common`; porting any of those to another build system should be trivial.
 
+## Host tests
+
+The driver tests require CMake and a C compiler, but not ESP-IDF. From the library root:
+
+```console
+cmake -S tests -B build-tests
+cmake --build build-tests --config Debug
+ctest --test-dir build-tests -C Debug --output-on-failure
+```
+
+The tests simulate SPI transfers and chip select; hardware behavior requires testing on a device.
+

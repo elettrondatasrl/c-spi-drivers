@@ -4,7 +4,7 @@
 #define WRITE_REGISTER_AND_UPDATE_OUTPUT_OP 0x01
 
 
-void dac102S085_set(spi_driver_t driver, dac102s085_dac_channel_t channel, uint16_t value) {
+int dac102S085_set(spi_driver_t driver, dac102s085_dac_channel_t channel, uint16_t value) {
     uint16_t buffer = 0;
 
     channel &= 0x3;     // Cap to two channels
@@ -17,5 +17,5 @@ void dac102S085_set(spi_driver_t driver, dac102s085_dac_channel_t channel, uint1
         buffer & 0xFF,
     };
 
-    spi_write_data(driver, tx_data, sizeof(tx_data));
+    return spi_write_data(driver, tx_data, sizeof(tx_data));
 }

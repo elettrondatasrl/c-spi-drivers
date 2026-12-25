@@ -12,7 +12,7 @@ typedef enum {
 } dac102s085_dac_channel_t;
 
 
-void dac102S085_set(spi_driver_t driver, dac102s085_dac_channel_t channel, uint16_t value);
+int dac102S085_set(spi_driver_t driver, dac102s085_dac_channel_t channel, uint16_t value);
 
 
 #endif

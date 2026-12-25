@@ -25,14 +25,19 @@
 #define CONFIG_FAULT_CONTROL_MASK 0x0C
 
 
-static uint8_t  read_register_8(spi_driver_t driver, uint8_t addr);
-static uint16_t read_register_16(spi_driver_t driver, uint8_t addr);
-static void     write_register_8(spi_driver_t driver, uint8_t addr, uint8_t data);
-static void     write_register_16(spi_driver_t driver, uint8_t addr, uint16_t data);
+static int read_register_8(spi_driver_t driver, uint8_t addr, uint8_t *value);
+static int read_register_16(spi_driver_t driver, uint8_t addr, uint16_t *value);
+static int write_register_8(spi_driver_t driver, uint8_t addr, uint8_t data);
+static int write_register_16(spi_driver_t driver, uint8_t addr, uint16_t data);
 
 
-void max31865_set_wires(spi_driver_t driver, max31865_wires_t wires) {
-    uint8_t config = read_register_8(driver, CONFIG_REGISTER);
+int max31865_set_wires(spi_driver_t driver, max31865_wires_t wires) {
+    uint8_t config;
+    int ret = read_register_8(driver, CONFIG_REGISTER, &config);
+    if (ret != 0) {
+        return ret;
+    }
+
     switch (wires) {
         case MAX31865_THREE_WIRES:
             config |= CONFIG_THREE_WIRES;
@@ -44,61 +49,80 @@ void max31865_set_wires(spi_driver_t driver, max31865_wires_t wires) {
             break;
     }
 
-    write_register_8(driver, CONFIG_REGISTER, config);
+    return write_register_8(driver, CONFIG_REGISTER, config);
 }
 
 
-uint8_t max31865_status(spi_driver_t driver) {
-    return read_register_8(driver, FAULT_REGISTER);
+int max31865_status(spi_driver_t driver, uint8_t *status) {
+    return read_register_8(driver, FAULT_REGISTER, status);
 }
 
 
-void max31865_bias(spi_driver_t driver, int bias) {
-    uint8_t config = read_register_8(driver, CONFIG_REGISTER);
+int max31865_bias(spi_driver_t driver, int bias) {
+    uint8_t config;
+    int ret = read_register_8(driver, CONFIG_REGISTER, &config);
+    if (ret != 0) {
+        return ret;
+    }
 
     if (bias)
         config |= CONFIG_BIAS;
     else
         config &= ~CONFIG_BIAS;
 
-    write_register_8(driver, CONFIG_REGISTER, config);
+    return write_register_8(driver, CONFIG_REGISTER, config);
 }
 
 
-void max31865_autoconvert(spi_driver_t driver, int autoconvert) {
-    uint8_t config = read_register_8(driver, CONFIG_REGISTER);
+int max31865_autoconvert(spi_driver_t driver, int autoconvert) {
+    uint8_t config;
+    int ret = read_register_8(driver, CONFIG_REGISTER, &config);
+    if (ret != 0) {
+        return ret;
+    }
 
     if (autoconvert)
         config |= CONFIG_AUTOCONVERT;
     else
         config &= ~CONFIG_AUTOCONVERT;
 
-    write_register_8(driver, CONFIG_REGISTER, config);
+    return write_register_8(driver, CONFIG_REGISTER, config);
 }
 
 
-void max31865_clear_fault(spi_driver_t driver) {
-    uint8_t config = read_register_8(driver, CONFIG_REGISTER);
+int max31865_clear_fault(spi_driver_t driver) {
+    uint8_t config;
+    int ret = read_register_8(driver, CONFIG_REGISTER, &config);
+    if (ret != 0) {
+        return ret;
+    }
 
     config &= ~(CONFIG_FAULT_CONTROL_MASK | CONFIG_ONESHOT);
     config |= CONFIG_FAULT_CLEAR;
 
-    write_register_8(driver, CONFIG_REGISTER, config);
+    return write_register_8(driver, CONFIG_REGISTER, config);
 }
 
 
-void max31865_set_high_threshold(spi_driver_t driver, uint16_t threshold) {
-    write_register_16(driver, HIGH_FAULT_THRESH_MSB, threshold);
+int max31865_set_high_threshold(spi_driver_t driver, uint16_t threshold) {
+    return write_register_16(driver, HIGH_FAULT_THRESH_MSB, threshold);
 }
 
 
-void max31865_set_low_threshold(spi_driver_t driver, uint16_t threshold) {
-    write_register_16(driver, LOW_FAULT_THRESH_MSB, threshold);
+int max31865_set_low_threshold(spi_driver_t driver, uint16_t threshold) {
+    return write_register_16(driver, LOW_FAULT_THRESH_MSB, threshold);
 }
 
 
-uint16_t max31865_read_resistance(spi_driver_t driver) {
-    return (read_register_16(driver, RTD_MSB_REGISTER) >> 1);
+int max31865_read_resistance(spi_driver_t driver, uint16_t *resistance) {
+    uint16_t reading;
+    int ret = read_register_16(driver, RTD_MSB_REGISTER, &reading);
+    if (ret != 0) {
+        return ret;
+    }
+
+    *resistance = reading >> 1;
+    return 0;
 }
 
 
@@ -147,38 +171,53 @@ double max31865_calculate_temperature(double reference_resistance, uint16_t rtd_
 }
 
 
-double max31865_read_temperature(double reference_resistance, spi_driver_t driver) {
-    return max31865_calculate_temperature(reference_resistance, max31865_read_resistance(driver));
+int max31865_read_temperature(double reference_resistance, spi_driver_t driver, double *temperature) {
+    uint16_t resistance;
+    int ret = max31865_read_resistance(driver, &resistance);
+    if (ret != 0) {
+        return ret;
+    }
+
+    *temperature = max31865_calculate_temperature(reference_resistance, resistance);
+    return 0;
 }
 
 
-static void write_register_8(spi_driver_t driver, uint8_t addr, uint8_t data) {
+static int write_register_8(spi_driver_t driver, uint8_t addr, uint8_t data) {
     uint8_t tx_data[2] = {addr | 0x80, data};
-    spi_write_data(driver, tx_data, sizeof(tx_data));
+    return spi_write_data(driver, tx_data, sizeof(tx_data));
 }
 
 
-static void write_register_16(spi_driver_t driver, uint8_t addr, uint16_t data) {
+static int write_register_16(spi_driver_t driver, uint8_t addr, uint16_t data) {
     uint8_t tx_data[3] = {addr | 0x80, (data >> 8) & 0xFF, data & 0xFF};
-    spi_write_data(driver, tx_data, sizeof(tx_data));
+    return spi_write_data(driver, tx_data, sizeof(tx_data));
 }
 
 
-static uint8_t read_register_8(spi_driver_t driver, uint8_t address) {
+static int read_register_8(spi_driver_t driver, uint8_t address, uint8_t *value) {
     uint8_t tx_data[2] = {address, 0};
     uint8_t rx_data[2] = {0};
 
-    spi_exchange_data(driver, tx_data, rx_data, 2);
+    int ret = spi_exchange_data(driver, tx_data, rx_data, 2);
+    if (ret != 0) {
+        return ret;
+    }
 
-    return rx_data[1];
+    *value = rx_data[1];
+    return 0;
 }
 
 
-static uint16_t read_register_16(spi_driver_t driver, uint8_t addr) {
+static int read_register_16(spi_driver_t driver, uint8_t addr, uint16_t *value) {
     uint8_t tx_data[3] = {addr, 0, 0};
     uint8_t rx_data[3] = {0};
 
-    spi_exchange_data(driver, tx_data, rx_data, 3);
+    int ret = spi_exchange_data(driver, tx_data, rx_data, 3);
+    if (ret != 0) {
+        return ret;
+    }
 
-    return (rx_data[1] << 8) | (rx_data[2]);
+    *value = (rx_data[1] << 8) | (rx_data[2]);
+    return 0;
 }
